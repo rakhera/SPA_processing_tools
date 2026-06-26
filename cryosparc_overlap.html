@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CryoSPARC Particle Overlap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ── Shared (theme-independent) ── */
+:root {
+  --radius:    12px; --radius-sm: 7px; --radius-xs: 4px;
+  --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Mono', monospace;
+}
+
+/* ── Light theme (default) ── */
+:root, [data-theme="light"] {
+  --bg:#f8fafc; --bg2:#ffffff; --bg3:#f1f5f9; --bg4:#e8eef6; --bg5:#dde5f0;
+  --border:rgba(0,0,0,0.07); --border2:rgba(0,0,0,0.12); --border3:rgba(0,0,0,0.20);
+  --text:#0f172a; --text2:#475569; --text3:#94a3b8;
+  --blue:#2563eb; --blue2:#1d4ed8; --blue-dim:rgba(37,99,235,0.10); --blue-glow:rgba(37,99,235,0.20);
+  --teal:#0d9488; --purple:#7c3aed; --coral:#e11d48; --amber:#d97706; --red:#dc2626; --green:#059669; --gold:#d97706;
+  --shadow:0 4px 20px rgba(0,0,0,0.10); --shadow-sm:0 1px 6px rgba(0,0,0,0.07);
+}
+
+/* ── Dark theme ── */
+[data-theme="dark"] {
+  --bg:#0b0f18; --bg2:#111827; --bg3:#1a2236; --bg4:#1f2a40; --bg5:#263045;
+  --border:rgba(255,255,255,0.06); --border2:rgba(255,255,255,0.11); --border3:rgba(255,255,255,0.18);
+  --text:#eef2fb; --text2:#7e90aa; --text3:#3d4e66;
+  --blue:#5b9bff; --blue2:#3d7de8; --blue-dim:rgba(91,155,255,0.10); --blue-glow:rgba(91,155,255,0.22);
+  --teal:#2ee8b0; --purple:#9d7ef7; --coral:#f87191; --amber:#f59e0b; --red:#ef4444; --green:#34d399; --gold:#f59e0b;
+  --shadow:0 4px 24px rgba(0,0,0,0.45); --shadow-sm:0 2px 8px rgba(0,0,0,0.3);
+}
+
+/* ── Warm theme ── */
+[data-theme="warm"] {
+  --bg:#fdf8f0; --bg2:#fffbf5; --bg3:#f5ede0; --bg4:#ede0cc; --bg5:#e0cfb8;
+  --border:rgba(120,80,20,0.10); --border2:rgba(120,80,20,0.17); --border3:rgba(120,80,20,0.26);
+  --text:#1c1108; --text2:#6b4f2a; --text3:#b8956a;
+  --blue:#c2410c; --blue2:#9a3412; --blue-dim:rgba(194,65,12,0.10); --blue-glow:rgba(194,65,12,0.20);
+  --teal:#0f766e; --purple:#6d28d9; --coral:#be123c; --amber:#b45309; --red:#b91c1c; --green:#047857; --gold:#b45309;
+  --shadow:0 4px 20px rgba(120,80,20,0.12); --shadow-sm:0 1px 6px rgba(120,80,20,0.08);
+}
+
+/* ── Theme switcher ── */
+.theme-switcher {
+  display:flex; align-items:center; gap:2px;
+  background:var(--bg3); border:1px solid var(--border2);
+  border-radius:99px; padding:3px; margin-left:auto;
+}
+.theme-btn {
+  width:26px; height:26px; border-radius:50%; border:none; cursor:pointer;
+  font-size:14px; display:flex; align-items:center; justify-content:center;
+  background:transparent; transition:background 0.15s; line-height:1;
+}
+.theme-btn:hover { background:var(--bg4); }
+.theme-btn.active { background:var(--bg2); box-shadow:var(--shadow-sm); }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Scrollbars ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg5); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border3); }
+
+/* ── Header ── */
+header {
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  background: var(--bg2);
+  backdrop-filter: blur(20px);
+  z-index: 100;
+}
+.logo {
+  width: 30px; height: 30px;
+  background: linear-gradient(135deg, var(--blue), var(--teal));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 16px rgba(91,155,255,0.3);
+}
+.logo svg { width: 15px; height: 15px; }
+header h1 { font-size: 14px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+.badge {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; padding: 3px 8px; border-radius: 99px;
+  background: var(--blue-dim); color: var(--blue);
+  border: 1px solid rgba(91,155,255,0.25);
+}
+#compute-status { font-size: 11px; color: var(--text3); font-weight: 500; }
+.spinner {
+  width: 14px; height: 14px;
+  border: 2px solid var(--bg5);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 0.65s linear infinite;
+  display: none; margin-left: 6px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Layout ── */
+.app { display: grid; grid-template-columns: 288px 1fr; height: calc(100vh - 54px); }
+.sidebar { border-right: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; background: var(--bg2); }
+.content { overflow-y: auto; display: flex; flex-direction: column; }
+
+/* ── Sidebar ── */
+.sb-sec { padding: 18px 16px; }
+.sb-sec + .sb-sec { border-top: 1px solid var(--border); }
+.sb-title {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text3); margin-bottom: 14px;
+}
+
+.job-card {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.job-card:hover { border-color: var(--border3); }
+.job-card.drag-over-card { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-glow); }
+
+.jch {
+  padding: 10px 12px;
+  display: flex; align-items: center; gap: 8px;
+  cursor: grab; user-select: none;
+  border-bottom: 1px solid var(--border);
+}
+.jch:active { cursor: grabbing; }
+.drag-handle { color: var(--text3); font-size: 14px; flex-shrink: 0; transition: color 0.12s; }
+.jch:hover .drag-handle { color: var(--text2); }
+
+.job-color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 6px currentColor; }
+.job-name-input {
+  background: transparent; border: none;
+  color: var(--text); font-size: 12px; font-weight: 600;
+  font-family: var(--font); outline: none; flex: 1; min-width: 0;
+}
+.job-name-input::placeholder { color: var(--text3); }
+.job-remove {
+  background: transparent; border: none; color: var(--text3);
+  cursor: pointer; font-size: 14px; padding: 0 2px; line-height: 1;
+  border-radius: 4px; transition: color 0.12s, background 0.12s; flex-shrink: 0;
+}
+.job-remove:hover { color: var(--red); background: rgba(239,68,68,0.1); }
+
+.jcb { padding: 10px 12px 12px; }
+
+.drop-zone {
+  border: 1.5px dashed var(--border2);
+  border-radius: var(--radius-xs);
+  padding: 12px 10px;
+  text-align: center; cursor: pointer;
+  transition: all 0.15s;
+  background: var(--bg4);
+  display: flex; flex-direction: column; align-items: center;
+  gap: 3px; min-height: 58px; justify-content: center;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--blue); background: var(--blue-dim);
+}
+.drop-zone.has-files { border-style: solid; }
+.drop-zone p { font-size: 11px; color: var(--text2); font-weight: 500; }
+.drop-zone .dzh { font-size: 10px; color: var(--text3); }
+
+.class-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; }
+.cpill {
+  font-size: 10px; padding: 2px 8px; border-radius: 99px;
+  font-weight: 600; font-family: var(--mono); border: 1px solid;
+  line-height: 1.6;
+}
+.jinfo { font-size: 10px; color: var(--text3); margin-top: 6px; font-weight: 500; }
+
+.add-job-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; padding: 9px;
+  border: 1.5px dashed var(--border2);
+  border-radius: var(--radius-sm);
+  background: transparent; color: var(--text3);
+  font-size: 12px; font-weight: 600; font-family: var(--font);
+  cursor: pointer; transition: all 0.15s; margin-top: 2px;
+}
+.add-job-btn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-dim); }
+
+/* ── Tabs ── */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  background: var(--bg2);
+  flex-shrink: 0;
+  gap: 2px;
+}
+.tab {
+  padding: 14px 16px;
+  font-size: 12px; font-weight: 600;
+  color: var(--text3); cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.12s, border-color 0.12s;
+  user-select: none; white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+.tab:hover { color: var(--text2); }
+.tab.active { color: var(--text); border-bottom-color: var(--blue); }
+
+.tab-panel { display: none; padding: 24px; flex: 1; }
+.tab-panel.active { display: block; }
+
+/* ── Sankey ── */
+.sankey-toolbar {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+.toggle-group {
+  display: flex;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg3);
+}
+.tg-btn {
+  padding: 7px 16px; font-size: 12px; font-weight: 600;
+  color: var(--text2); background: transparent; border: none;
+  cursor: pointer; transition: all 0.15s; font-family: var(--font);
+}
+.tg-btn + .tg-btn { border-left: 1px solid var(--border2); }
+.tg-btn.active { background: var(--blue-dim); color: var(--blue); }
+.tg-btn:hover:not(.active) { color: var(--text); }
+
+#sankey-wrap {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  overflow-y: hidden;
+  box-shadow: var(--shadow-sm);
+  padding: 8px;
+}
+#sankey-canvas { display: block; border-radius: var(--radius-sm); }
+.sankey-empty {
+  padding: 80px;
+  text-align: center;
+  color: var(--text3);
+  font-size: 13px;
+}
+
+/* ── Trajectory ── */
+.traj-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 0; }
+.traj-card {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.traj-card-title {
+  font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--text3); margin-bottom: 14px;
+}
+
+#class-inspector { min-height: 180px; }
+.inspector-empty {
+  padding: 32px 20px; text-align: center;
+  color: var(--text3); font-size: 12px; line-height: 1.7;
+}
+.insp-header {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 16px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.insp-header-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.insp-header-name { font-size: 13px; font-weight: 700; }
+.insp-header-count { font-size: 11px; color: var(--text3); margin-left: auto; font-family: var(--mono); }
+
+.insp-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.insp-job-label {
+  font-size: 11px; font-weight: 600; color: var(--text2);
+  width: 88px; flex-shrink: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.insp-bar-wrap {
+  flex: 1; height: 20px;
+  background: var(--bg4); border-radius: 4px;
+  overflow: hidden; display: flex;
+}
+.insp-bar-seg {
+  height: 100%; transition: width 0.4s cubic-bezier(.4,0,.2,1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 700; overflow: hidden; white-space: nowrap;
+  font-family: var(--mono);
+}
+.insp-total {
+  font-size: 10px; font-family: var(--mono);
+  color: var(--text3); min-width: 60px; text-align: right; flex-shrink: 0;
+}
+
+.traj-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.traj-select {
+  background: var(--bg3); border: 1px solid var(--border2);
+  color: var(--text); font-size: 12px; padding: 6px 10px;
+  border-radius: var(--radius-sm); outline: none; cursor: pointer;
+  font-family: var(--font); transition: border-color 0.15s;
+}
+.traj-select:focus { border-color: var(--blue); }
+.traj-compute-btn {
+  padding: 6px 14px; border-radius: var(--radius-sm);
+  border: 1px solid var(--blue2);
+  background: linear-gradient(135deg, var(--blue-dim), rgba(61,125,232,0.15));
+  color: var(--blue); font-size: 12px; font-weight: 700;
+  font-family: var(--font); cursor: pointer; transition: all 0.15s;
+  letter-spacing: -0.01em;
+}
+.traj-compute-btn:hover { background: var(--blue-glow); box-shadow: 0 0 12px var(--blue-glow); }
+.traj-compute-btn:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+
+#traj-table-wrap {
+  overflow: auto; max-height: 420px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+}
+#traj-table { width: 100%; border-collapse: collapse; }
+#traj-table th {
+  background: var(--bg3); padding: 9px 12px;
+  font-weight: 700; color: var(--text2); text-align: left;
+  position: sticky; top: 0; z-index: 2;
+  font-size: 10px; cursor: pointer; user-select: none;
+  white-space: nowrap; letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--border2);
+}
+#traj-table th:hover { color: var(--text); }
+#traj-table td {
+  padding: 8px 12px; border-bottom: 1px solid var(--border);
+  font-family: var(--mono); font-size: 11px;
+}
+#traj-table tr:last-child td { border-bottom: none; }
+#traj-table tr:hover td { background: var(--bg3); }
+
+.traj-path { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.traj-seg {
+  padding: 2px 8px; border-radius: 99px;
+  font-size: 10px; font-weight: 700; border: 1px solid;
+  font-family: var(--mono);
+}
+.traj-arrow { color: var(--text3); font-size: 11px; }
+.traj-note { font-size: 11px; color: var(--text3); margin-top: 10px; font-style: italic; }
+
+/* ── Heatmaps ── */
+.hm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.hm-card {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.hm-card-title {
+  font-size: 12px; font-weight: 700; color: var(--text2);
+  margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+  letter-spacing: -0.01em;
+}
+.hm-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.hm-wrap { overflow-x: auto; }
+.hm-wrap table { border-collapse: collapse; font-size: 10px; }
+.hm-wrap th {
+  padding: 6px 8px; font-weight: 700; font-family: var(--mono);
+  color: var(--text2); text-align: center; white-space: nowrap;
+  font-size: 10px; border-bottom: 1px solid var(--border);
+}
+.hm-wrap th:first-child { text-align: left; }
+.hm-wrap td { padding: 5px 7px; text-align: center; font-family: var(--mono); min-width: 52px; }
+.hm-wrap td:first-child { text-align: left; font-weight: 700; color: var(--text2); font-size: 10px; }
+.hm-cell { display: flex; flex-direction: column; align-items: center; line-height: 1.35; }
+.hm-count { font-weight: 700; font-size: 11px; }
+.hm-pct { font-size: 9px; opacity: 0.7; }
+
+/* ── Global matrix ── */
+#gm-wrap {
+  overflow: auto; max-height: 68vh;
+  border-radius: var(--radius-sm); border: 1px solid var(--border2);
+  box-shadow: var(--shadow-sm);
+}
+#gm-table { border-collapse: collapse; font-size: 10px; }
+#gm-table th, #gm-table td { padding: 7px 10px; white-space: nowrap; font-family: var(--mono); }
+#gm-table th {
+  background: var(--bg3); font-weight: 700; color: var(--text2);
+  text-align: center; position: sticky; top: 0; z-index: 2;
+  font-size: 9px; border-bottom: 1px solid var(--border2);
+}
+#gm-table th:first-child { left: 0; z-index: 3; text-align: left; }
+#gm-table td:first-child {
+  position: sticky; left: 0; background: var(--bg2);
+  font-weight: 700; color: var(--text2); z-index: 1; font-size: 9px;
+  border-right: 1px solid var(--border);
+}
+#gm-table td { text-align: center; }
+.job-sep-col { background: var(--bg) !important; width: 6px; min-width: 6px; padding: 0 !important; }
+.job-sep-row td { height: 6px; padding: 0 !important; background: var(--bg) !important; }
+
+/* ── Particle viewer ── */
+.json-drop {
+  border: 1.5px dashed var(--border2); border-radius: var(--radius);
+  padding: 32px; text-align: center; cursor: pointer;
+  background: var(--bg2); transition: all 0.15s; margin-bottom: 20px;
+}
+.json-drop:hover, .json-drop.drag-over { border-color: var(--blue); background: var(--blue-dim); }
+.json-drop.loaded { border-color: var(--teal); border-style: solid; }
+.json-drop p { font-size: 14px; color: var(--text2); font-weight: 500; }
+.json-drop .hint { font-size: 12px; color: var(--text3); margin-top: 5px; }
+
+.vt-bar {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  padding: 12px 16px; background: var(--bg2); border-radius: var(--radius);
+  border: 1px solid var(--border2); margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.vt-group { display: flex; align-items: center; gap: 8px; }
+.vt-label { font-size: 12px; color: var(--text2); white-space: nowrap; font-weight: 500; }
+input[type=range] { accent-color: var(--blue); width: 88px; }
+.vt-val { font-size: 12px; font-family: var(--mono); color: var(--text); min-width: 34px; font-weight: 600; }
+
+.pill-btn {
+  padding: 5px 12px; border-radius: 99px;
+  border: 1px solid var(--border2); background: var(--bg3);
+  color: var(--text2); font-size: 11px; font-weight: 600;
+  font-family: var(--font); cursor: pointer; transition: all 0.15s;
+}
+.pill-btn:hover { border-color: var(--blue); color: var(--blue); }
+.pill-btn.active { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); }
+
+.class-sec { margin-bottom: 28px; }
+.class-sec-hdr {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 12px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.cs-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.cs-title { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+.cs-count { font-size: 11px; color: var(--text3); margin-left: auto; font-family: var(--mono); font-weight: 600; }
+
+.p-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+.p-thumb {
+  position: relative; cursor: pointer;
+  border-radius: 6px; overflow: hidden;
+  border: 2px solid transparent;
+  transition: border-color 0.15s, transform 0.12s, box-shadow 0.12s;
+  flex-shrink: 0;
+}
+.p-thumb img { display: block; }
+.p-thumb.shared { border-color: var(--gold); }
+.p-thumb.shared::after {
+  content: ''; position: absolute; top: 3px; right: 3px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--gold); box-shadow: 0 0 4px var(--gold);
+}
+.p-thumb:hover { border-color: rgba(255,255,255,0.4); transform: scale(1.04); box-shadow: var(--shadow); }
+.p-thumb.hidden { display: none; }
+.no-img { padding: 14px; color: var(--text3); font-size: 12px; background: var(--bg3); border-radius: var(--radius-sm); }
+
+/* ── Lightbox ── */
+.lb {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.88);
+  z-index: 1000; display: none;
+  align-items: center; justify-content: center;
+  backdrop-filter: blur(6px);
+}
+.lb.open { display: flex; animation: lbIn 0.18s ease; }
+@keyframes lbIn { from { opacity:0; transform:scale(0.96); } to { opacity:1; transform:scale(1); } }
+.lb-inner {
+  position: relative; background: var(--bg2);
+  border: 1px solid var(--border3);
+  border-radius: var(--radius); padding: 16px;
+  max-width: 380px; width: 92%;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+}
+.lb-inner img { width: 100%; display: block; border-radius: var(--radius-sm); image-rendering: pixelated; }
+.lb-close {
+  position: absolute; top: 10px; right: 10px;
+  background: var(--bg4); border: 1px solid var(--border2);
+  color: var(--text2); width: 28px; height: 28px;
+  border-radius: 50%; cursor: pointer; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.12s;
+}
+.lb-close:hover { background: var(--red); border-color: var(--red); color: white; }
+.lb-meta { margin-top: 10px; font-size: 11px; color: var(--text2); font-family: var(--mono); line-height: 1.7; }
+.lb-shared { font-size: 12px; color: var(--gold); margin-top: 5px; font-weight: 700; }
+
+/* ── Note modal ── */
+.note-tag-btn {
+  padding: 5px 11px; border-radius: 99px; border: 1px solid var(--border2);
+  background: var(--bg3); color: var(--text2); font-size: 12px;
+  font-family: var(--font); cursor: pointer; transition: all 0.12s;
+}
+.note-tag-btn:hover { border-color: var(--blue); color: var(--blue); }
+.note-tag-btn.active { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); font-weight: 600; }
+#note-text:focus { border-color: var(--blue); }
+
+/* ── Notes panel ── */
+.note-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 600;
+  border: 1px solid; cursor: pointer; transition: opacity 0.12s;
+}
+.note-chip:hover { opacity: 0.75; }
+.notes-list-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.notes-list-item:last-child { border-bottom: none; }
+
+/* ── Utilities ── */
+.empty-note {
+  padding: 60px; text-align: center;
+  color: var(--text3); font-size: 13px; line-height: 1.8;
+}
+.section-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text3); margin-bottom: 14px;
+}
+.help {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px; margin-top: 20px;
+}
+.help h3 {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.08em; color: var(--text3); margin-bottom: 10px;
+}
+.help p, .help li { font-size: 12px; color: var(--text2); line-height: 1.85; }
+.help ol, .help ul { padding-left: 16px; }
+.help code {
+  font-family: var(--mono); font-size: 11px;
+  background: var(--bg4); padding: 1px 5px;
+  border-radius: 4px; color: var(--blue);
+}
+.help pre {
+  font-family: var(--mono); font-size: 11px;
+  background: var(--bg4); padding: 14px 16px;
+  border-radius: var(--radius-sm); color: var(--text2);
+  line-height: 1.9; overflow-x: auto; margin-top: 8px;
+  border: 1px solid var(--border);
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 16 16" fill="none"><circle cx="5.5" cy="8" r="4" stroke="white" stroke-width="1.4" stroke-opacity="0.9"/><circle cx="10.5" cy="8" r="4" stroke="white" stroke-width="1.4" stroke-opacity="0.9"/></svg></div>
+  <h1 style="color:var(--text)">CryoSPARC Particle Overlap</h1>
+  <span class="badge">Multi-Job</span>
+  <span id="compute-status" style="margin-left:auto;font-size:11px;color:var(--text3);font-weight:500;">Add jobs to begin</span>
+  <div class="spinner" id="spinner"></div>
+  <div class="theme-switcher">
+    <button class="theme-btn active" id="tbtn-light" onclick="setTheme('light')" title="Light">☀️</button>
+    <button class="theme-btn" id="tbtn-dark" onclick="setTheme('dark')" title="Dark">🌙</button>
+    <button class="theme-btn" id="tbtn-warm" onclick="setTheme('warm')" title="Warm">🌿</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="sb-sec">
+      <div class="sb-title">Jobs <span id="job-count" style="color:var(--text3);font-weight:400">(0)</span></div>
+      <div id="job-list"></div>
+      <button class="add-job-btn" onclick="addJob()">
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 1v10M1 6h10" stroke-linecap="round"/></svg>Add job
+      </button>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-title">Session</div>
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        <button onclick="saveSession()" style="display:flex;align-items:center;gap:7px;width:100%;padding:8px 10px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:11px;font-weight:600;font-family:var(--font);cursor:pointer;transition:all 0.15s;" onmouseover="this.style.borderColor='var(--blue)';this.style.color='var(--blue)'" onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--text2)'">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 1v8M4 6l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/><path d="M1 10v1a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1" stroke-linecap="round"/></svg>
+          Save session
+        </button>
+        <label style="display:flex;align-items:center;gap:7px;width:100%;padding:8px 10px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:11px;font-weight:600;font-family:var(--font);cursor:pointer;transition:all 0.15s;" onmouseover="this.style.borderColor='var(--blue)';this.style.color='var(--blue)'" onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--text2)'">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 9V1M4 4l3-3 3 3" stroke-linecap="round" stroke-linejoin="round"/><path d="M1 10v1a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1" stroke-linecap="round"/></svg>
+          Load session
+          <input type="file" id="session-file" accept=".json" style="display:none" onchange="loadSession(this)">
+        </label>
+      </div>
+      <p style="font-size:10px;color:var(--text3);margin-top:8px;line-height:1.7;">Saves all job names, class counts, overlap data, and notes. UIDs are compressed — file size is typically 1–20 MB.</p>
+    </div>
+    <div class="sb-sec" style="flex:1">
+      <div class="sb-title">Quick guide</div>
+      <p style="font-size:10px;color:var(--text3);line-height:1.9;">
+        1. <strong style="color:var(--text2)">Add job</strong> for each run<br>
+        2. Drop <strong style="color:var(--text2)">all class .cs files</strong> at once<br>
+        3. Drag <strong style="color:var(--text2)">⠿</strong> to reorder jobs<br>
+        4. Right-click a block to add a note<br>
+        5. Save session to resume later
+      </p>
+    </div>
+  </aside>
+
+  <div class="content">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('sankey')">Sankey flow</div>
+      <div class="tab" onclick="switchTab('traj')">Trajectories</div>
+      <div class="tab" onclick="switchTab('pairs')">Pairwise heatmaps</div>
+      <div class="tab" onclick="switchTab('global')">Global matrix</div>
+      <div class="tab" onclick="switchTab('notes')">Notes <span id="notes-count" style="font-size:10px;opacity:0.6;margin-left:2px;"></span></div>
+      <div class="tab" onclick="switchTab('viewer')">Particle viewer</div>
+    </div>
+
+    <!-- FLOW DIAGRAM -->
+    <div class="tab-panel active" id="tab-sankey">
+      <div class="sankey-toolbar">
+        <div class="toggle-group">
+          <button class="tg-btn active" id="tg-adj" onclick="setSankeyMode('adjacent')">Adjacent only</button>
+          <button class="tg-btn" id="tg-all" onclick="setSankeyMode('all')">All pairs</button>
+        </div>
+        <span style="font-size:12px;color:var(--text3);">Hover a ribbon to see counts · Click a class block to inspect</span>
+        <button id="save-flow-btn" onclick="saveFlowImage()" style="margin-left:auto;display:none;padding:6px 14px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer;align-items:center;gap:6px;transition:all 0.15s;">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 1v8M4 6l3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/><path d="M1 10v1a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-1" stroke-linecap="round"/></svg>
+          Save image
+        </button>
+      </div>
+      <div id="sankey-wrap" style="position:relative;overflow-x:auto;">
+        <div class="sankey-empty" id="sankey-empty">Load at least two jobs to see particle flow</div>
+        <canvas id="sankey-canvas" style="display:none;cursor:default;"></canvas>
+        <div id="flow-tooltip" style="position:fixed;display:none;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:9px 13px;font-size:12px;color:var(--text);pointer-events:none;z-index:500;box-shadow:0 4px 20px rgba(0,0,0,0.2);max-width:240px;line-height:1.6;font-family:var(--font)"></div>
+      </div>
+      <div class="help" style="margin-top:14px;">
+        <h3>Reading the flow diagram</h3>
+        <p>Each column is a job. Each coloured block is a class — taller = more particles. Ribbons between blocks show how many particles are shared. Wider ribbon = more shared particles. <strong>Left-click</strong> a class to highlight its flow. <strong>Right-click</strong> a class to add a tag or note. Blocks with a note show a small ✎ badge.</p>
+      </div>
+    </div>
+
+    <!-- TRAJECTORIES -->
+    <div class="tab-panel" id="tab-traj">
+
+      <!-- Class inspector (shown inline when a class is selected) -->
+      <div id="class-inspector-wrap" style="display:none;margin-bottom:18px;">
+        <div class="traj-card">
+          <div class="traj-card-title">Class inspector</div>
+          <div id="class-inspector"></div>
+        </div>
+      </div>
+
+      <!-- Trajectory table — full width -->
+      <div class="traj-card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+          <div class="traj-card-title" style="margin:0">Particle trajectories across all jobs</div>
+          <select class="traj-select" id="traj-min-jobs">
+            <option value="2">Present in ≥ 2 jobs</option>
+            <option value="3">Present in ≥ 3 jobs</option>
+            <option value="all" selected>Present in all jobs</option>
+          </select>
+          <button class="traj-compute-btn" id="traj-btn" onclick="computeTrajectories()">Compute trajectories</button>
+          <span id="traj-note" class="traj-note" style="margin-left:auto;"></span>
+        </div>
+        <div id="traj-table-wrap" style="display:none">
+          <table id="traj-table">
+            <thead><tr id="traj-thead"></tr></thead>
+            <tbody id="traj-tbody"></tbody>
+          </table>
+        </div>
+        <div id="traj-empty" class="empty-note" style="padding:20px">Click "Compute trajectories" — may take a moment for many jobs</div>
+      </div>
+
+      <div class="help" style="margin-top:16px;">
+        <h3>How trajectories work</h3>
+        <p>A <strong>trajectory</strong> is the path a particle takes across all jobs, e.g. <code>C01 → C03 → C00</code>. Each row is a unique path with how many particles followed it. Sort by count to find dominant paths. Click any class block in the Flow diagram to see its per-job breakdown above.</p>
+      </div>
+    </div>
+
+    <!-- PAIRWISE HEATMAPS -->
+    <div class="tab-panel" id="tab-pairs">
+      <div id="pairs-empty" class="empty-note">Load at least two jobs</div>
+      <div id="pairs-content" style="display:none;">
+        <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:14px 16px;margin-bottom:18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <span style="font-size:12px;font-weight:600;color:var(--text2);">Compare:</span>
+          <select id="pairs-job-a" class="traj-select" onchange="buildPairs()" style="flex:1;min-width:120px;max-width:200px;"></select>
+          <span style="font-size:13px;color:var(--text3);">vs</span>
+          <select id="pairs-job-b" class="traj-select" onchange="buildPairs()" style="flex:1;min-width:120px;max-width:200px;"></select>
+          <button class="traj-compute-btn" onclick="setPairsAll()" id="pairs-all-btn" style="white-space:nowrap;">Show all pairs</button>
+        </div>
+        <div class="hm-grid" id="hm-grid"></div>
+      </div>
+    </div>
+
+    <!-- GLOBAL MATRIX -->
+    <div class="tab-panel" id="tab-global">
+      <div id="global-empty" class="empty-note">Load at least two jobs</div>
+      <div id="gm-wrap" style="display:none"><table id="gm-table"><thead id="gm-head"></thead><tbody id="gm-body"></tbody></table></div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="tab-panel" id="tab-notes">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+        <p class="section-label" style="margin:0">Tagged classes</p>
+        <button onclick="exportNotes()" style="margin-left:auto;padding:5px 12px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--bg3);color:var(--text2);font-size:11px;font-weight:600;font-family:var(--font);cursor:pointer;">Export notes (.txt)</button>
+      </div>
+      <div id="notes-list"><div class="empty-note" style="padding:40px">No notes yet — right-click any class block in the flow diagram to add a tag or note</div></div>
+    </div>
+
+    <!-- PARTICLE VIEWER -->
+    <div class="tab-panel" id="tab-viewer">
+      <div class="json-drop" id="json-drop" role="button" tabindex="0">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.3" style="margin:0 auto 7px;display:block;color:var(--text3)"><rect x="2" y="2" width="22" height="22" rx="4"/><path d="M13 7v12M8 14l5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <p>Drop <strong>particles.json</strong> here</p>
+        <p class="hint">Generated by export_particles.py · click to browse</p>
+        <input type="file" id="json-file" accept=".json" style="display:none">
+      </div>
+      <div id="viewer-content" style="display:none">
+        <div class="vt-bar">
+          <div class="vt-group">
+            <span class="vt-label">Size</span>
+            <input type="range" id="thumb-size" min="48" max="180" value="88" step="8" oninput="document.getElementById('tv').textContent=this.value+'px';renderGallery();">
+            <span class="vt-val" id="tv">88px</span>
+          </div>
+          <div class="vt-group">
+            <button class="pill-btn active" id="fb-all"    onclick="setVFilter('all')">All</button>
+            <button class="pill-btn"        id="fb-shared" onclick="setVFilter('shared')">Shared</button>
+            <button class="pill-btn"        id="fb-unique" onclick="setVFilter('unique')">Unique</button>
+          </div>
+          <span id="viewer-count" style="font-size:11px;color:var(--text3);margin-left:auto;"></span>
+        </div>
+        <div id="gallery"></div>
+      </div>
+      <div class="help">
+        <h3>Generating particles.json</h3>
+        <pre>pip install numpy pillow
+
+python export_particles.py \
+  --job-a  J12_class_0.cs J12_class_1.cs ... \
+  --job-b  J18_class_0.cs J18_class_1.cs ... \
+  --names-a "Class 0" "Class 1" \
+  --names-b "Class 0" "Class 1" \
+  --n 100 --out particles.json</pre>
+        <p style="margin-top:6px;">Gold borders = particles shared across jobs. Click any image to enlarge.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Note modal -->
+<div id="note-modal" style="position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);" onclick="if(event.target===this)closeNoteModal()">
+  <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:24px;width:360px;max-width:92vw;box-shadow:var(--shadow);">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
+      <div id="note-modal-dot" style="width:10px;height:10px;border-radius:50%;flex-shrink:0;"></div>
+      <span id="note-modal-title" style="font-size:14px;font-weight:700;color:var(--text);"></span>
+      <button onclick="closeNoteModal()" style="margin-left:auto;background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:18px;line-height:1;padding:0;">✕</button>
+    </div>
+
+    <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);display:block;margin-bottom:6px;">Tag</label>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;" id="note-tag-row">
+      <button class="note-tag-btn active" data-tag="⭐ Important" onclick="selectTag(this)">⭐ Important</button>
+      <button class="note-tag-btn" data-tag="✅ Good class" onclick="selectTag(this)">✅ Good class</button>
+      <button class="note-tag-btn" data-tag="⚠️ Junk" onclick="selectTag(this)">⚠️ Junk</button>
+      <button class="note-tag-btn" data-tag="🔍 Investigate" onclick="selectTag(this)">🔍 Investigate</button>
+      <button class="note-tag-btn" data-tag="💡 Interesting" onclick="selectTag(this)">💡 Interesting</button>
+    </div>
+
+    <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);display:block;margin-bottom:6px;">Note</label>
+    <textarea id="note-text" rows="4" placeholder="Add a note about this class…" style="width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-size:13px;font-family:var(--font);padding:10px 12px;resize:vertical;outline:none;line-height:1.6;"></textarea>
+
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button onclick="saveNote()" style="flex:1;padding:9px;border-radius:var(--radius-sm);border:none;background:var(--blue);color:#fff;font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;">Save note</button>
+      <button onclick="deleteNote()" id="note-delete-btn" style="padding:9px 14px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:transparent;color:var(--text3);font-size:13px;font-family:var(--font);cursor:pointer;display:none;">Remove</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lb" id="lightbox" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="lb-inner">
+    <button class="lb-close" onclick="document.getElementById('lightbox').classList.remove('open')">✕</button>
+    <img id="lb-img" src="" alt="">
+    <div class="lb-meta" id="lb-meta"></div>
+    <div class="lb-shared" id="lb-shared" style="display:none">★ Shared particle</div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════
+// CONSTANTS
+// ══════════════════════════
+const JOB_PALETTE = [
+  '#4a9eff','#2dd4a0','#a78bfa','#fb7185','#f5a623',
+  '#38bdf8','#4ade80','#e879f9','#fb923c','#67e8f9',
+  '#c084fc','#34d399','#818cf8','#f472b6','#fbbf24',
+];
+
+// ══════════════════════════
+// STATE
+// ══════════════════════════
+let jobCounter  = 0;
+let jobs        = [];          // [{id,name,color,classes:[{name,set,n}]}]
+let ovCache     = {};          // "ja.id:ci::jb.id:cj" -> int
+let sankeyMode  = 'adjacent';
+let inspecting  = null;        // {job, ci}
+let trajRows    = [];          // computed trajectory rows
+let trajSort    = { col: 'n', dir: -1 };
+let classNotes  = {};   // "jobId:ci" -> {tag, note, color}
+
+// ══════════════════════════
+// NUMPY PARSER
+// ══════════════════════════
+function dtypeB(dtype) {
+  if (/[<>|=]?U(\d+)/.test(dtype)) return parseInt(dtype.match(/U(\d+)/)[1]) * 4;
+  const m = dtype.match(/[<>|=]?[a-zA-Z](\d+)/);
+  return m ? parseInt(m[1]) : 0;
+}
+function extractUIDs(buf) {
+  const b = new Uint8Array(buf);
+  const s = new Set();
+  if (b[0]!==0x93||b[1]!==0x4e||b[2]!==0x55||b[3]!==0x4d||b[4]!==0x50||b[5]!==0x59)
+    return { s, n:0, ok:false, err:'Not a numpy file' };
+  const mv=b[6]; let hs,hl;
+  if(mv>=2){hl=b[8]|(b[9]<<8)|(b[10]<<16)|(b[11]<<24);hs=12;}
+  else{hl=b[8]|(b[9]<<8);hs=10;}
+  const doff=hs+hl;
+  const hdr=new TextDecoder().decode(b.slice(hs,doff));
+  let is=0; const fields=[];
+  const re=/\(\s*'([^']+)'\s*,\s*'([^']+)'(?:\s*,\s*\(([^)]*)\))?\s*\)/g; let m;
+  while((m=re.exec(hdr))!==null){
+    const base=dtypeB(m[2]); let cnt=1;
+    if(m[3]&&m[3].trim())cnt=m[3].split(',').map(x=>parseInt(x.trim())).filter(n=>!isNaN(n)&&n>0).reduce((a,c)=>a*c,1);
+    fields.push({name:m[1],size:base*cnt,offset:is}); is+=base*cnt;
+  }
+  if(!is) return{s,n:0,ok:false,err:'No dtype fields'};
+  const uf=fields.find(f=>f.name==='uid');
+  if(!uf) return{s,n:0,ok:false,err:'No uid field'};
+  const np=Math.floor((b.length-doff)/is);
+  const dv=new DataView(buf);
+  for(let i=0;i<np;i++){
+    const pos=doff+i*is+uf.offset; if(pos+8>b.length)break;
+    const lo=dv.getUint32(pos,true),hi=dv.getUint32(pos+4,true);
+    s.add((BigInt(hi)<<32n|BigInt(lo)).toString());
+  }
+  return{s,n:np,ok:true,err:''};
+}
+
+// ══════════════════════════
+// JOB MANAGEMENT
+// ══════════════════════════
+function addJob() {
+  const id    = 'j' + (jobCounter++);
+  const color = JOB_PALETTE[jobs.length % JOB_PALETTE.length];
+  const job   = { id, name:'Job '+(jobs.length+1), color, classes:[] };
+  jobs.push(job);
+  renderJobCard(job);
+  document.getElementById('job-count').textContent = '('+jobs.length+')';
+}
+
+function removeJob(id) {
+  jobs = jobs.filter(j=>j.id!==id);
+  const el=document.getElementById('jc-'+id); if(el)el.remove();
+  invalidate(); scheduleCompute();
+  document.getElementById('job-count').textContent='('+jobs.length+')';
+}
+
+function renderJobCard(job) {
+  const list=document.getElementById('job-list');
+  const card=document.createElement('div');
+  card.className='job-card'; card.id='jc-'+job.id; card.draggable=true;
+  card.innerHTML=`
+    <div class="jch">
+      <span class="drag-handle">⠿</span>
+      <div class="job-color-dot" style="background:${job.color}"></div>
+      <input class="job-name-input" id="jn-${job.id}" value="${job.name}" spellcheck="false">
+      <button class="job-remove" onclick="removeJob('${job.id}')">✕</button>
+    </div>
+    <div class="jcb">
+      <div class="drop-zone" id="dz-${job.id}" role="button" tabindex="0">
+        <p>Drop all class .cs files</p>
+        <p class="dzh">Select multiple files at once</p>
+        <input type="file" id="fi-${job.id}" accept=".cs" multiple style="display:none">
+      </div>
+      <div class="class-pills" id="cp-${job.id}"></div>
+      <div class="jinfo" id="ji-${job.id}"></div>
+    </div>`;
+  list.appendChild(card);
+  wireCard(job); setupDrag(card, job);
+}
+
+function wireCard(job) {
+  const inp=document.getElementById('fi-'+job.id);
+  const dz =document.getElementById('dz-'+job.id);
+  const nm =document.getElementById('jn-'+job.id);
+  inp.addEventListener('change',e=>{ if(e.target.files.length) loadFiles(job,Array.from(e.target.files)); });
+  dz.addEventListener('click',()=>inp.click());
+  dz.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ')inp.click(); });
+  dz.addEventListener('dragover',e=>{ e.preventDefault(); dz.classList.add('drag-over'); });
+  dz.addEventListener('dragleave',()=>dz.classList.remove('drag-over'));
+  dz.addEventListener('drop',e=>{
+    e.preventDefault(); dz.classList.remove('drag-over');
+    const files=Array.from(e.dataTransfer.files).filter(f=>f.name.endsWith('.cs'));
+    if(files.length) loadFiles(job,files);
+  });
+  nm.addEventListener('input',()=>{ job.name=nm.value.trim()||job.id; refreshAll(); });
+}
+
+function loadFiles(job, files) {
+  files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  job.classes=[]; invalidate();
+  let pending=files.length;
+  const res=new Array(files.length);
+  files.forEach((file,fi)=>{
+    const r=new FileReader();
+    r.onload=e=>{
+      const {s,n,ok,err}=extractUIDs(e.target.result);
+      const stem=file.name.replace(/\.cs$/i,'');
+      // Match class number: look for 'class_XX' anywhere, not just at end
+      // cryoSPARC names: J12_particles_class_00_alignments3D.cs
+      const clsMatch = stem.match(/class[_\s]*(\d+)/i);
+      const nm = clsMatch ? clsMatch[1] : stem.replace(/_alignments3D$/i,'').replace(/.*_/,'');
+      res[fi]={name:'Class '+nm, set:s, n:s.size, file:file.name};
+      if(--pending===0){
+        job.classes=res.filter(Boolean);
+        invalidate(); updatePills(job); scheduleCompute();
+      }
+    };
+    r.readAsArrayBuffer(file);
+  });
+}
+
+function updatePills(job) {
+  const pills=document.getElementById('cp-'+job.id);
+  const info =document.getElementById('ji-'+job.id);
+  const dz   =document.getElementById('dz-'+job.id);
+  if(!pills)return;
+  pills.innerHTML=job.classes.map((c,i)=>{
+    const col=job.color;
+    return `<span class="cpill" style="background:${col}18;color:${col};border-color:${col}40">${esc(c.name)} <span style="opacity:0.55">${c.n.toLocaleString()}</span></span>`;
+  }).join('');
+  info.textContent=job.classes.length+' classes · '+job.classes.reduce((s,c)=>s+c.n,0).toLocaleString()+' particles';
+  dz.classList.add('has-files'); dz.style.borderColor=job.color;
+  document.getElementById('job-count').textContent='('+jobs.length+')';
+}
+
+// ══════════════════════════
+// DRAG REORDER
+// ══════════════════════════
+let dragSrc=null;
+function setupDrag(card,job){
+  card.addEventListener('dragstart',e=>{ dragSrc=card; e.dataTransfer.effectAllowed='move'; setTimeout(()=>card.style.opacity='0.4',0); });
+  card.addEventListener('dragend',()=>{ card.style.opacity=''; dragSrc=null; });
+  card.addEventListener('dragover',e=>{ e.preventDefault(); if(dragSrc&&dragSrc!==card)card.classList.add('drag-over-card'); });
+  card.addEventListener('dragleave',()=>card.classList.remove('drag-over-card'));
+  card.addEventListener('drop',e=>{
+    e.preventDefault(); card.classList.remove('drag-over-card');
+    if(!dragSrc||dragSrc===card)return;
+    const list=document.getElementById('job-list');
+    const cards=Array.from(list.children);
+    const si=cards.indexOf(dragSrc), di=cards.indexOf(card);
+    if(si<di) list.insertBefore(dragSrc,card.nextSibling);
+    else       list.insertBefore(dragSrc,card);
+    jobs=Array.from(list.children).map(el=>jobs.find(j=>'jc-'+j.id===el.id)).filter(Boolean);
+    refreshAll();
+  });
+}
+
+// ══════════════════════════
+// OVERLAP COMPUTATION
+// ══════════════════════════
+let computeTimer=null;
+function scheduleCompute(){ if(computeTimer)clearTimeout(computeTimer); computeTimer=setTimeout(runCompute,250); }
+function invalidate(){ ovCache={}; trajRows=[]; _selectedBlock=null; document.getElementById('traj-table-wrap').style.display='none'; document.getElementById('traj-empty').style.display='block'; document.getElementById('traj-note').textContent=''; }
+
+function ovKey(ja,ci,jb,cj){ return `${ja.id}:${ci}::${jb.id}:${cj}`; }
+function getOv(ja,ci,jb,cj){
+  const k=ovKey(ja,ci,jb,cj), rk=ovKey(jb,cj,ja,ci);
+  if(k in ovCache) return ovCache[k];
+  if(rk in ovCache) return ovCache[rk];
+  return null;
+}
+
+async function runCompute(){
+  const rj=jobs.filter(j=>j.classes.length>0);
+  if(rj.length<2){ setStatus('Add jobs to begin'); refreshAll(); return; }
+  setStatus('Computing…'); document.getElementById('spinner').style.display='block';
+  let done=0; const pairs=[];
+  for(let a=0;a<rj.length;a++) for(let b=a+1;b<rj.length;b++) pairs.push([rj[a],rj[b]]);
+  const total=pairs.reduce((s,[ja,jb])=>s+ja.classes.length*jb.classes.length,0);
+  for(const[ja,jb]of pairs){
+    for(let ci=0;ci<ja.classes.length;ci++){
+      for(let cj=0;cj<jb.classes.length;cj++){
+        const k=ovKey(ja,ci,jb,cj);
+        if(!(k in ovCache)){
+          let cnt=0; ja.classes[ci].set.forEach(u=>{ if(jb.classes[cj].set.has(u))cnt++; });
+          ovCache[k]=cnt;
+        }
+        if(++done%30===0){ setStatus('Computing… '+Math.round(done/total*100)+'%'); await yf(); }
+      }
+    }
+  }
+  setStatus(rj.length+' jobs · '+rj.reduce((s,j)=>s+j.classes.length,0)+' classes loaded');
+  document.getElementById('spinner').style.display='none';
+  refreshAll();
+}
+
+function yf(){ return new Promise(r=>setTimeout(r,0)); }
+function setStatus(s){ document.getElementById('compute-status').textContent=s; }
+
+// ══════════════════════════
+// REFRESH
+// ══════════════════════════
+function refreshAll(){ drawSankey(); buildPairs(); buildGlobal(); if(inspecting) showInspector(inspecting.job,inspecting.ci); }
+
+
+// ══════════════════════════
+// CLASS INSPECTOR
+// ══════════════════════════
+function showInspector(job, ci) {
+  inspecting = { job, ci };
+  const cls = job.classes[ci]; if (!cls) return;
+  const rj  = jobs.filter(j => j.classes.length > 0);
+
+  let html = '<div class="insp-header">'
+    + '<div class="insp-header-dot" style="background:' + job.color + ';box-shadow:0 0 8px ' + job.color + '66"></div>'
+    + '<span class="insp-header-name">' + esc(job.name) + ' · ' + esc(cls.name) + '</span>'
+    + '<span class="insp-header-count">' + cls.n.toLocaleString() + ' particles</span>'
+    + '</div>';
+
+  rj.forEach(otherJob => {
+    if (otherJob === job) return;
+    const ovs     = otherJob.classes.map((oc, oci) => ({ oci, n: getOv(job, ci, otherJob, oci) ?? 0, cls: oc }));
+    const total   = ovs.reduce((s, o) => s + o.n, 0);
+    const notInAny = cls.n - total;
+    html += '<div class="insp-row">'
+      + '<div class="insp-job-label" title="' + esc(otherJob.name) + '">' + esc(otherJob.name) + '</div>'
+      + '<div class="insp-bar-wrap">'
+      + ovs.map(o => {
+          const w = cls.n > 0 ? (o.n / cls.n * 100).toFixed(1) : 0;
+          return '<div class="insp-bar-seg" style="width:' + w + '%;background:' + otherJob.color + ';color:rgba(0,0,0,0.75);font-size:9px;" title="' + esc(o.cls.name) + ': ' + o.n.toLocaleString() + '">' + (parseFloat(w) > 8 ? esc(o.cls.name) : '') + '</div>';
+        }).join('')
+      + (notInAny > 0 ? '<div class="insp-bar-seg" style="width:' + (notInAny / cls.n * 100).toFixed(1) + '%;background:var(--bg5);" title="Not found in ' + esc(otherJob.name) + '"></div>' : '')
+      + '</div>'
+      + '<div class="insp-total">' + total.toLocaleString() + ' / ' + cls.n.toLocaleString() + '</div>'
+      + '</div>';
+  });
+
+  document.getElementById('class-inspector').innerHTML = html || '<div class="inspector-empty">Only one job loaded</div>';
+  document.getElementById('class-inspector-wrap').style.display = 'block';
+}
+
+// ══════════════════════════
+// SANKEY
+// ══════════════════════════
+function setSankeyMode(m){
+  sankeyMode=m;
+  document.getElementById('tg-adj').classList.toggle('active',m==='adjacent');
+  document.getElementById('tg-all').classList.toggle('active',m==='all');
+  drawSankey();
+}
+
+// ── Flow diagram state ────────────────────────────────────────
+let _flowHits    = [];   // hit-test blocks registered each draw
+let _flowNodes   = [];   // nodesByJob flat cache for ribbon drawing
+let _flowRJ      = [];   // ready jobs cache
+let _flowLayout  = {};   // layout constants cache
+let _selectedBlock = null; // {ji, ci} or null
+
+// ── Layout helper ─────────────────────────────────────────────
+function buildFlowLayout(rj, canvasW) {
+  const LABEL_TOP = 44;
+  const CLS_LABEL = 28;
+  const PAD_T     = LABEL_TOP + CLS_LABEL + 12;
+  const PAD_B     = 32;
+  const PAD_L     = 20;
+  const PAD_R     = 20;
+  const COL_W     = 72;
+  const CLASS_GAP = 8;
+  const H_DATA    = 500;
+  const H         = PAD_T + H_DATA + PAD_B;
+  const nJobs     = rj.length;
+  const totalW    = PAD_L + PAD_R + nJobs * COL_W + Math.max(0, nJobs - 1) * 100;
+  const W         = Math.max(totalW, canvasW);
+  const GAP       = nJobs > 1 ? Math.max(80, (W - PAD_L - PAD_R - nJobs * COL_W) / (nJobs - 1)) : 0;
+
+  // Build node positions
+  const nodesByJob = rj.map((job, ji) => {
+    const x      = PAD_L + ji * (COL_W + GAP);
+    const totalN = job.classes.reduce((s, c) => s + c.n, 0) || 1;
+    const usable = H_DATA - CLASS_GAP * (job.classes.length - 1);
+    let cy = PAD_T;
+    return job.classes.map((cls, ci) => {
+      const h    = Math.max(16, (cls.n / totalN) * usable);
+      const node = { ji, ci, cls, job, x, y: cy, w: COL_W, h };
+      cy += h + CLASS_GAP;
+      return node;
+    });
+  });
+
+  return { PAD_T, PAD_B, PAD_L, PAD_R, COL_W, CLASS_GAP, H_DATA, H, W, GAP, LABEL_TOP, CLS_LABEL, nodesByJob };
+}
+
+// ── Compute ribbons for ONE selected block ─────────────────────
+function buildRibbonsForBlock(sel, nodesByJob, rj) {
+  // sel = {ji, ci}
+  const selJob  = rj[sel.ji];
+  const ribbons = [];
+  const pairsToUse = [];
+
+  if (sankeyMode === 'adjacent') {
+    if (sel.ji > 0)              pairsToUse.push([sel.ji - 1, sel.ji]);
+    if (sel.ji < rj.length - 1) pairsToUse.push([sel.ji, sel.ji + 1]);
+  } else {
+    for (let b = 0; b < rj.length; b++) {
+      if (b !== sel.ji) {
+        const ai = Math.min(sel.ji, b), bi = Math.max(sel.ji, b);
+        if (!pairsToUse.find(p => p[0]===ai && p[1]===bi))
+          pairsToUse.push([ai, bi]);
+      }
+    }
+  }
+
+  pairsToUse.forEach(([ai, bi]) => {
+    const isSource = ai === sel.ji; // selected block is the left (source) side
+    const ci = isSource ? sel.ci : null;
+    const otherJi = isSource ? bi : ai;
+
+    rj[isSource ? bi : ai].classes.forEach((otherCls, otherCi) => {
+      const srcJi = isSource ? sel.ji : otherJi;
+      const dstJi = isSource ? otherJi : sel.ji;
+      const srcCi = isSource ? sel.ci  : otherCi;
+      const dstCi = isSource ? otherCi : sel.ci;
+      const ja = rj[ai], jb = rj[bi];
+      const ca = ja.classes[ai === sel.ji ? sel.ci : otherCi];
+      const cb = jb.classes[bi === sel.ji ? sel.ci : otherCi];
+      const ov = getOv(ja, ai === sel.ji ? sel.ci : otherCi,
+                       jb, bi === sel.ji ? sel.ci : otherCi);
+      if (ov && ov > 0) {
+        const na = nodesByJob[ai][ai === sel.ji ? sel.ci : otherCi];
+        const nb = nodesByJob[bi][bi === sel.ji ? sel.ci : otherCi];
+        ribbons.push({ ai, bi, na, nb, ov, ja, jb, ca, cb });
+      }
+    });
+  });
+
+  // Assign y offsets — center ribbons within each block
+  const grouped = {};
+  ribbons.forEach(r => {
+    const ka = r.ai+':'+r.na.ci, kb = r.bi+':'+r.nb.ci;
+    if (!grouped[ka]) grouped[ka] = { node: r.na, total: 0, ribbons: [] };
+    if (!grouped[kb]) grouped[kb] = { node: r.nb, total: 0, ribbons: [] };
+    const hA = Math.max(3, (r.ov / (r.na.cls.n||1)) * r.na.h);
+    const hB = Math.max(3, (r.ov / (r.nb.cls.n||1)) * r.nb.h);
+    r.ha = hA; r.hb = hB;
+    grouped[ka].total += hA; grouped[ka].ribbons.push({ r, side:'a', h: hA });
+    grouped[kb].total += hB; grouped[kb].ribbons.push({ r, side:'b', h: hB });
+  });
+
+  // Centre the ribbon stack within each block
+  Object.values(grouped).forEach(g => {
+    const startY = g.node.y + (g.node.h - g.total) / 2;
+    let cur = startY;
+    g.ribbons.forEach(({ r, side, h }) => {
+      if (side === 'a') { r.ay0 = cur; r.ay1 = cur + h; }
+      else              { r.by0 = cur; r.by1 = cur + h; }
+      cur += h;
+    });
+  });
+
+  return ribbons;
+}
+
+// ── Main draw function ─────────────────────────────────────────
+function drawSankey() {
+  const rj     = jobs.filter(j => j.classes.length > 0);
+  const canvas = document.getElementById('sankey-canvas');
+  const empty  = document.getElementById('sankey-empty');
+  if (rj.length < 2) {
+    canvas.style.display = 'none'; empty.style.display = 'block';
+    _flowHits = []; _selectedBlock = null;
+    document.getElementById('save-flow-btn').style.display = 'none';
+    return;
+  }
+  canvas.style.display = 'block'; empty.style.display = 'none';
+  document.getElementById('save-flow-btn').style.display = 'flex';
+  _flowRJ = rj;
+
+  const dpr   = window.devicePixelRatio || 1;
+  const contW = canvas.parentElement.clientWidth || 900;
+  const L     = buildFlowLayout(rj, contW);
+  _flowLayout = L;
+  _flowNodes  = L.nodesByJob;
+
+  canvas.width        = L.W * dpr;
+  canvas.height       = L.H * dpr;
+  canvas.style.width  = L.W + 'px';
+  canvas.style.height = L.H + 'px';
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const cssVar   = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const bgCol    = cssVar('--bg2') || '#fff';
+  const text3Col = cssVar('--text3') || '#94a3b8';
+  const textCol  = cssVar('--text') || '#0f172a';
+  const borderCol= cssVar('--border2') || 'rgba(0,0,0,0.1)';
+
+  // Background
+  ctx.fillStyle = bgCol;
+  ctx.fillRect(0, 0, L.W, L.H);
+
+  _flowHits = [];
+
+  // ── If a block is selected, draw its ribbons first (behind blocks) ──
+  const sel = _selectedBlock;
+  let activeRibbons = [];
+  if (sel) {
+    activeRibbons = buildRibbonsForBlock(sel, L.nodesByJob, rj);
+    activeRibbons.forEach(r => {
+      const x0  = r.na.x + r.na.w;
+      const x1  = r.nb.x;
+      const mx  = (x0 + x1) / 2;
+      const ay0 = r.ay0, ay1 = r.ay1;
+      const by0 = r.by0, by1 = r.by1;
+
+      ctx.beginPath();
+      ctx.moveTo(x0, ay0);
+      ctx.bezierCurveTo(mx, ay0, mx, by0, x1, by0);
+      ctx.lineTo(x1, by1);
+      ctx.bezierCurveTo(mx, by1, mx, ay1, x0, ay1);
+      ctx.closePath();
+
+      const grad = ctx.createLinearGradient(x0, 0, x1, 0);
+      grad.addColorStop(0, r.ja.color + 'cc');
+      grad.addColorStop(1, r.jb.color + 'cc');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Ribbon hit area
+      _flowHits.push({
+        type: 'ribbon',
+        x0, y0: Math.min(ay0, by0) - 2,
+        x1, y1: Math.max(ay1, by1) + 2,
+        label: `${r.ja.name} · ${r.ca.name}  →  ${r.jb.name} · ${r.cb.name}`,
+        ov: r.ov,
+      });
+    });
+  }
+
+  // ── Draw all blocks ──────────────────────────────────────────
+  L.nodesByJob.forEach((nodes, ji) => {
+    const job = rj[ji];
+
+    // Job name at top
+    ctx.font         = '700 14px Inter, sans-serif';
+    ctx.fillStyle    = job.color;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    const labelX = nodes[0] ? nodes[0].x + L.COL_W / 2 : L.PAD_L + ji * (L.COL_W + L.GAP) + L.COL_W / 2;
+    ctx.fillText(job.name, labelX, L.LABEL_TOP / 2 + 4);
+
+    nodes.forEach((n, ci) => {
+      const isSelected  = sel && sel.ji === ji && sel.ci === ci;
+      const isConnected = sel && !isSelected && activeRibbons.some(
+        r => (r.ai === ji && r.na.ci === ci) || (r.bi === ji && r.nb.ci === ci)
+      );
+      const isDimmed = sel && !isSelected && !isConnected;
+
+      // Block body
+      ctx.globalAlpha = isDimmed ? 0.25 : 0.92;
+      ctx.fillStyle   = job.color;
+      rrect(ctx, n.x, n.y, n.w, n.h, 5);
+      ctx.fill();
+
+      // Selection ring
+      if (isSelected) {
+        ctx.globalAlpha   = 1;
+        ctx.strokeStyle   = job.color;
+        ctx.lineWidth     = 2.5;
+        ctx.shadowColor   = job.color;
+        ctx.shadowBlur    = 8;
+        rrect(ctx, n.x - 2, n.y - 2, n.w + 4, n.h + 4, 7);
+        ctx.stroke();
+        ctx.shadowBlur    = 0;
+      }
+
+      // Connected block subtle highlight
+      if (isConnected) {
+        ctx.globalAlpha = 0.5;
+        ctx.strokeStyle = job.color;
+        ctx.lineWidth   = 1.5;
+        rrect(ctx, n.x - 1, n.y - 1, n.w + 2, n.h + 2, 6);
+        ctx.stroke();
+      }
+
+      ctx.globalAlpha = isDimmed ? 0.25 : 1;
+
+      // Class name above block — always full opacity, strong contrast
+      const labelAlpha = isDimmed ? 0.3 : 1;
+      ctx.globalAlpha  = labelAlpha;
+      ctx.font         = '700 13px Inter, sans-serif';
+      ctx.fillStyle    = textCol;
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(n.cls.name, n.x + n.w / 2, n.y - 6);
+
+      // Coloured underline beneath class name to link it to the block
+      ctx.globalAlpha  = isDimmed ? 0.2 : 0.7;
+      ctx.fillStyle    = job.color;
+      ctx.fillRect(n.x + 8, n.y - 4, n.w - 16, 2);
+
+      // Particle count below block
+      ctx.globalAlpha  = isDimmed ? 0.25 : 0.85;
+      ctx.font         = '500 11px JetBrains Mono, monospace';
+      ctx.fillStyle    = textCol;
+      ctx.textBaseline = 'top';
+      ctx.fillText(n.cls.n.toLocaleString(), n.x + n.w / 2, n.y + n.h + 6);
+
+      ctx.globalAlpha = 1;
+
+      // Note badge — draw a small tag indicator if this class has a note
+      const nKey = job.id + ':' + ci;
+      if (classNotes[nKey]) {
+        const bx = n.x + n.w - 10, by = n.y + 6;
+        ctx.globalAlpha = isDimmed ? 0.3 : 1;
+        ctx.fillStyle   = '#fff';
+        ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = job.color;
+        ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.font = '600 8px Inter, sans-serif';
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('✎', bx, by + 0.5);
+        ctx.globalAlpha = 1;
+      }
+
+      // Hit area — blocks on top so registered last
+      _flowHits.push({
+        type: 'block', x0: n.x, y0: n.y, x1: n.x + n.w, y1: n.y + n.h,
+        ji, ci, job, node: n,
+      });
+    });
+  });
+
+  // ── "Click a class" hint when nothing selected ──
+  if (!sel) {
+    ctx.font         = '400 12px Inter, sans-serif';
+    ctx.fillStyle    = text3Col;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('Click a class block to see its particle flow', L.W / 2, L.H - 6);
+  } else {
+    // Selected class label
+    const sn  = L.nodesByJob[sel.ji][sel.ci];
+    const job = rj[sel.ji];
+    ctx.font         = '600 12px Inter, sans-serif';
+    ctx.fillStyle    = job.color;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`Showing flow for: ${job.name} · ${sn.cls.name}  (click again to deselect)`, L.W / 2, L.H - 6);
+  }
+}
+
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);   ctx.quadraticCurveTo(x + w, y,     x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);   ctx.quadraticCurveTo(x,     y + h, x,     y + h - r);
+  ctx.lineTo(x, y + r);       ctx.quadraticCurveTo(x,     y,     x + r, y);
+  ctx.closePath();
+}
+
+// ── Canvas mouse interactivity ─────────────────────────────────
+function initSankeyMouse() {
+  const canvas = document.getElementById('sankey-canvas');
+  const tip    = document.getElementById('flow-tooltip');
+
+  function hitAt(mx, my) {
+    // Check blocks first (drawn on top, registered last — iterate reversed)
+    for (let i = _flowHits.length - 1; i >= 0; i--) {
+      const h = _flowHits[i];
+      if (mx >= h.x0 && mx <= h.x1 && my >= h.y0 && my <= h.y1) return h;
+    }
+    return null;
+  }
+
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const hit  = hitAt(e.clientX - rect.left, e.clientY - rect.top);
+    if (hit && hit.type === 'ribbon') {
+      tip.innerHTML    = `<strong>${hit.label}</strong><br>${hit.ov.toLocaleString()} shared particles`;
+      tip.style.display = 'block';
+      tip.style.left   = (e.clientX + 14) + 'px';
+      tip.style.top    = (e.clientY - 10) + 'px';
+      canvas.style.cursor = 'default';
+    } else if (hit && hit.type === 'block') {
+      const nKey = hit.job.id + ':' + hit.ci;
+      const hasNote = classNotes[nKey];
+      tip.innerHTML = '<strong>' + hit.job.name + ' \u00b7 ' + hit.node.cls.name + '</strong>'
+        + (hasNote ? '<br><span style="color:var(--blue)">' + hasNote.tag + '</span>' : '')
+        + '<br>' + hit.node.cls.n.toLocaleString() + ' particles'
+        + '<br><span style="opacity:0.6;font-size:10px">Left-click to see flow \u00b7 Right-click to add note</span>';
+      tip.style.display = 'block';
+      tip.style.left   = (e.clientX + 14) + 'px';
+      tip.style.top    = (e.clientY - 10) + 'px';
+      canvas.style.cursor = 'pointer';
+    } else {
+      tip.style.display   = 'none';
+      canvas.style.cursor = 'default';
+    }
+  });
+
+  canvas.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+
+  canvas.addEventListener('click', e => {
+    const rect = canvas.getBoundingClientRect();
+    const hit  = hitAt(e.clientX - rect.left, e.clientY - rect.top);
+    if (hit && hit.type === 'block') {
+      const isSame = _selectedBlock &&
+                     _selectedBlock.ji === hit.ji &&
+                     _selectedBlock.ci === hit.ci;
+      _selectedBlock = isSame ? null : { ji: hit.ji, ci: hit.ci };
+      drawSankey();
+      if (_selectedBlock) showInspector(hit.job, hit.ci);
+    } else if (!hit) {
+      if (_selectedBlock) { _selectedBlock = null; drawSankey(); }
+    }
+  });
+
+  // Right-click on a block → open note modal
+  canvas.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const hit  = hitAt(e.clientX - rect.left, e.clientY - rect.top);
+    if (hit && hit.type === 'block') {
+      openNoteModal(hit.ji, hit.ci, hit.job);
+    }
+  });
+}
+// Mouse events wired up below in utils section
+
+// ══════════════════════════
+// TRAJECTORY TABLE
+// ══════════════════════════
+async function computeTrajectories(){
+  const rj=jobs.filter(j=>j.classes.length>0);
+  if(rj.length<2){ alert('Need at least 2 jobs'); return; }
+
+  const btn=document.getElementById('traj-btn');
+  btn.disabled=true; btn.textContent='Computing…';
+  setStatus('Building trajectories…'); document.getElementById('spinner').style.display='block';
+
+  const minJobsEl=document.getElementById('traj-min-jobs');
+  const minJobsVal=minJobsEl.value;
+  const minJobs=minJobsVal==='all'?rj.length:parseInt(minJobsVal);
+
+  // Build UID → {jobId: classIdx} map
+  // For each job, map uid -> ci
+  const jobMaps=rj.map(job=>{
+    const m=new Map();
+    job.classes.forEach((cls,ci)=>cls.set.forEach(uid=>m.set(uid,ci)));
+    return m;
+  });
+
+  // Collect all UIDs present in >= minJobs jobs
+  // Use the job with fewest total particles as the seed
+  const smallest=rj.reduce((a,b)=>a.classes.reduce((s,c)=>s+c.n,0)<b.classes.reduce((s,c)=>s+c.n,0)?a:b);
+  const allUIDs=new Set();
+  smallest.classes.forEach(c=>c.set.forEach(u=>allUIDs.add(u)));
+
+  await yf();
+
+  // Count trajectories
+  const trajMap=new Map(); // path-string -> count
+  let processed=0;
+  const total=allUIDs.size;
+  for(const uid of allUIDs){
+    // Build path: array of ci (or -1 if absent) for each job
+    const path=rj.map((_,ji)=>jobMaps[ji].has(uid)?jobMaps[ji].get(uid):-1);
+    const present=path.filter(x=>x>=0).length;
+    if(present>=minJobs){
+      const key=path.join(',');
+      trajMap.set(key,(trajMap.get(key)||0)+1);
+    }
+    if(++processed%5000===0){ setStatus('Trajectories… '+Math.round(processed/total*100)+'%'); await yf(); }
+  }
+
+  // Also seed from other jobs' UIDs (since smallest may miss particles in other jobs)
+  // Quick pass: for UIDs NOT in smallest, check if they appear in >=minJobs other jobs
+  if(minJobs<=rj.length-1){
+    const otherJobs=rj.filter(j=>j!==smallest);
+    const seen=new Set(allUIDs);
+    for(const job of otherJobs){
+      for(const cls of job.classes){
+        for(const uid of cls.set){
+          if(seen.has(uid))continue; seen.add(uid);
+          const path=rj.map((_,ji)=>jobMaps[ji].has(uid)?jobMaps[ji].get(uid):-1);
+          const present=path.filter(x=>x>=0).length;
+          if(present>=minJobs){
+            const key=path.join(',');
+            trajMap.set(key,(trajMap.get(key)||0)+1);
+          }
+        }
+        await yf();
+      }
+    }
+  }
+
+  // Convert to rows
+  trajRows=[];
+  trajMap.forEach((n,key)=>{
+    const path=key.split(',').map(Number);
+    trajRows.push({path,n});
+  });
+  trajRows.sort((a,b)=>b.n-a.n);
+
+  btn.disabled=false; btn.textContent='Recompute';
+  document.getElementById('spinner').style.display='none';
+  setStatus(rj.length+' jobs · '+trajRows.length.toLocaleString()+' unique trajectories');
+  document.getElementById('traj-note').textContent=trajRows.length.toLocaleString()+' unique trajectories found across '+total.toLocaleString()+' particles surveyed';
+
+  renderTrajTable();
+}
+
+function renderTrajTable(){
+  const rj=jobs.filter(j=>j.classes.length>0);
+  if(!trajRows.length){ document.getElementById('traj-empty').style.display='block'; document.getElementById('traj-table-wrap').style.display='none'; return; }
+  document.getElementById('traj-empty').style.display='none';
+  document.getElementById('traj-table-wrap').style.display='block';
+
+  const sorted=[...trajRows].sort((a,b)=>trajSort.dir*(trajSort.col==='n'?b.n-a.n:0));
+
+  // Header
+  let hh=`<th onclick="sortTraj('path')" style="${trajSort.col==='path'?'color:var(--text)':''}">Trajectory</th>`;
+  rj.forEach(j=>{ hh+=`<th style="color:${j.color}">${esc(j.name)}</th>`; });
+  hh+=`<th onclick="sortTraj('n')" style="${trajSort.col==='n'?'color:var(--text)':''}">Particles ${trajSort.col==='n'?(trajSort.dir===-1?'▾':'▴'):''}</th>`;
+  document.getElementById('traj-thead').innerHTML=hh;
+
+  const maxN=sorted[0]?.n||1;
+  const rows=sorted.slice(0,500).map(row=>{
+    // Path display
+    const pathHtml=rj.map((job,ji)=>{
+      const ci=row.path[ji];
+      if(ci===-1) return `<span class="traj-seg" style="background:var(--bg3);color:var(--text3);border-color:var(--border2)">—</span>`;
+      const cls=job.classes[ci];
+      return `<span class="traj-seg" style="background:${job.color}18;color:${job.color};border-color:${job.color}40">${esc(cls?cls.name:'?')}</span>`;
+    }).join(`<span class="traj-arrow">→</span>`);
+
+    // Per-job cells
+    const cells=rj.map((job,ji)=>{
+      const ci=row.path[ji];
+      if(ci===-1) return `<td style="color:var(--text3)">—</td>`;
+      const cls=job.classes[ci];
+      return `<td style="color:${job.color};font-weight:600">${esc(cls?cls.name:'?')}</td>`;
+    }).join('');
+
+    const barW=Math.round((row.n/maxN)*80);
+    return `<tr>
+      <td><div class="traj-path">${pathHtml}</div></td>
+      ${cells}
+      <td>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div style="width:${barW}px;height:6px;background:var(--blue);border-radius:2px;opacity:0.7"></div>
+          <span style="font-family:var(--mono);font-size:10px">${row.n.toLocaleString()}</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('traj-tbody').innerHTML=rows;
+  if(sorted.length>500) document.getElementById('traj-note').textContent+=' (showing top 500)';
+}
+
+function sortTraj(col){
+  if(trajSort.col===col) trajSort.dir*=-1;
+  else { trajSort.col=col; trajSort.dir=-1; }
+  renderTrajTable();
+}
+
+// ══════════════════════════
+// PAIRWISE HEATMAPS
+// ══════════════════════════
+let _pairsJobA = null, _pairsJobB = null, _pairsShowAll = true;
+
+function buildPairs(){
+  const rj    = jobs.filter(j=>j.classes.length>0);
+  const grid  = document.getElementById('hm-grid');
+  const empty = document.getElementById('pairs-empty');
+  const cont  = document.getElementById('pairs-content');
+
+  if(rj.length<2){ empty.style.display='block'; cont.style.display='none'; return; }
+  empty.style.display='none'; cont.style.display='block';
+
+  // Populate selectors
+  const selA = document.getElementById('pairs-job-a');
+  const selB = document.getElementById('pairs-job-b');
+  const prevA = selA.value, prevB = selB.value;
+  selA.innerHTML = rj.map(j=>`<option value="${j.id}">${esc(j.name)}</option>`).join('');
+  selB.innerHTML = rj.map(j=>`<option value="${j.id}">${esc(j.name)}</option>`).join('');
+
+  // Restore previous selection or pick defaults
+  if(rj.find(j=>j.id===prevA)) selA.value = prevA;
+  if(rj.find(j=>j.id===prevB)) selB.value = prevB;
+  else if(rj.length>1) selB.value = rj[1].id;
+
+  // Build cards
+  grid.innerHTML = '';
+  if(_pairsShowAll){
+    document.getElementById('pairs-all-btn').textContent = 'Pick specific pair';
+    for(let a=0;a<rj.length;a++) for(let b=a+1;b<rj.length;b++){
+      addHeatmapCard(rj[a], rj[b]);
+    }
+    selA.parentElement.style.display='none';
+    selB.parentElement.style.display='none';
+    // hide vs span too
+    document.querySelector('#pairs-content [style*="vs"]') && (document.querySelector('#pairs-content [style*="vs"]').style.display='none');
+  } else {
+    document.getElementById('pairs-all-btn').textContent = 'Show all pairs';
+    selA.parentElement.style.display='';
+    selB.parentElement.style.display='';
+    document.querySelector('#pairs-content [style*="vs"]') && (document.querySelector('#pairs-content [style*="vs"]').style.display='');
+    const ja = rj.find(j=>j.id===selA.value);
+    const jb = rj.find(j=>j.id===selB.value);
+    if(ja && jb && ja!==jb) addHeatmapCard(ja, jb);
+    else if(ja && !jb) { const other=rj.find(j=>j!==ja); if(other) addHeatmapCard(ja,other); }
+  }
+}
+
+function setPairsAll(){
+  _pairsShowAll = !_pairsShowAll;
+  buildPairs();
+}
+
+function addHeatmapCard(ja, jb){
+  const grid = document.getElementById('hm-grid');
+  const card = document.createElement('div'); card.className='hm-card';
+  const title = document.createElement('div'); title.className='hm-card-title';
+  title.innerHTML = `<div class="hm-dot" style="background:${ja.color}"></div>${esc(ja.name)}<span style="color:var(--text3);font-weight:400;margin:0 4px">vs</span><div class="hm-dot" style="background:${jb.color}"></div>${esc(jb.name)}`;
+  const wrap = document.createElement('div'); wrap.className='hm-wrap';
+  wrap.innerHTML = hmTable(ja,jb);
+  card.appendChild(title); card.appendChild(wrap);
+  grid.appendChild(card);
+}
+function hmTable(ja,jb){
+  let h='<table><thead><tr><th></th>';
+  jb.classes.forEach(cb=>{ h+=`<th style="color:${jb.color}">${esc(cb.name)}<br><span style="font-weight:400;color:var(--text3)">${cb.n.toLocaleString()}</span></th>`; });
+  h+='</tr></thead><tbody>';
+  ja.classes.forEach((ca,ci)=>{
+    h+=`<tr><td style="color:${ja.color}">${esc(ca.name)}<br><span style="font-weight:400;color:var(--text3)">${ca.n.toLocaleString()}</span></td>`;
+    jb.classes.forEach((cb,cj)=>{
+      const ov=getOv(ja,ci,jb,cj)??'…';
+      const sm=typeof ov==='number'?Math.min(ca.n,cb.n):1;
+      const pct=typeof ov==='number'&&sm>0?(ov/sm*100):null;
+      const{bg,col}=hCol(pct);
+      h+=`<td style="background:${bg}"><div class="hm-cell"><span class="hm-count" style="color:${col}">${typeof ov==='number'?ov.toLocaleString():ov}</span><span class="hm-pct" style="color:${col}">${pct!==null?pct.toFixed(1)+'%':''}</span></div></td>`;
+    });
+    h+='</tr>';
+  });
+  return h+'</tbody></table>';
+}
+
+// ══════════════════════════
+// GLOBAL MATRIX
+// ══════════════════════════
+function buildGlobal(){
+  const rj=jobs.filter(j=>j.classes.length>0);
+  const wrap=document.getElementById('gm-wrap');
+  const empty=document.getElementById('global-empty');
+  if(rj.length<2){ wrap.style.display='none'; empty.style.display='block'; return; }
+  empty.style.display='none'; wrap.style.display='block';
+
+  let hh='<tr><th></th>';
+  rj.forEach((job,ji)=>{
+    if(ji>0) hh+='<th class="job-sep-col"></th>';
+    job.classes.forEach(cls=>{ hh+=`<th style="color:${job.color}">${esc(cls.name)}<br><span style="font-weight:400;color:var(--text3)">${cls.n.toLocaleString()}</span></th>`; });
+  });
+  document.getElementById('gm-head').innerHTML=hh+'</tr>';
+
+  let bh='';
+  rj.forEach((rowJob,rji)=>{
+    if(rji>0){
+      bh+=`<tr class="job-sep-row"><td></td>`;
+      rj.forEach((cj,cji)=>{ if(cji>0)bh+='<td class="job-sep-col"></td>'; cj.classes.forEach(()=>bh+='<td class="job-sep-col"></td>'); });
+      bh+='</tr>';
+    }
+    rowJob.classes.forEach((rc,rci)=>{
+      bh+=`<tr><td style="color:${rowJob.color}">${esc(rowJob.name)}<br>${esc(rc.name)}<br><span style="font-weight:400;color:var(--text3)">${rc.n.toLocaleString()}</span></td>`;
+      rj.forEach((colJob,cji)=>{
+        if(cji>0) bh+='<td class="job-sep-col"></td>';
+        colJob.classes.forEach((cc,cci)=>{
+          if(rowJob===colJob&&rci===cci){
+            bh+=`<td style="background:${rowJob.color}18"><div class="hm-cell"><span class="hm-count" style="color:${rowJob.color}">—</span></div></td>`;
+          } else {
+            const ov=getOv(rowJob,rci,colJob,cci)??'…';
+            const sm=typeof ov==='number'?Math.min(rc.n,cc.n):1;
+            const pct=typeof ov==='number'&&sm>0?(ov/sm*100):null;
+            const{bg,col}=hCol(pct);
+            bh+=`<td style="background:${bg}"><div class="hm-cell"><span class="hm-count" style="color:${col}">${typeof ov==='number'?ov.toLocaleString():ov}</span><span class="hm-pct" style="color:${col}">${pct!==null?pct.toFixed(1)+'%':''}</span></div></td>`;
+          }
+        });
+      });
+      bh+='</tr>';
+    });
+  });
+  document.getElementById('gm-body').innerHTML=bh;
+}
+
+function hCol(pct){
+  if(pct===null) return{bg:'transparent',col:'var(--text3)'};
+  if(pct>=90) return{bg:'rgba(74,222,128,0.12)',col:'#4ade80'};
+  if(pct>=60) return{bg:'rgba(74,158,255,0.12)',col:'#4a9eff'};
+  if(pct>=25) return{bg:'rgba(245,166,35,0.10)',col:'#f5a623'};
+  if(pct>0)   return{bg:'rgba(240,90,90,0.08)', col:'#f05a5a'};
+  return{bg:'transparent',col:'var(--text3)'};
+}
+
+// ══════════════════════════
+// PARTICLE VIEWER
+// ══════════════════════════
+let vData=null,vShared=new Set(),vFilter='all';
+const jdrop=document.getElementById('json-drop');
+const jfile=document.getElementById('json-file');
+jfile.addEventListener('change',e=>{ if(e.target.files[0])loadJSON(e.target.files[0]); });
+jdrop.addEventListener('click',()=>jfile.click());
+jdrop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' ')jfile.click(); });
+jdrop.addEventListener('dragover',e=>{ e.preventDefault();jdrop.classList.add('drag-over'); });
+jdrop.addEventListener('dragleave',()=>jdrop.classList.remove('drag-over'));
+jdrop.addEventListener('drop',e=>{ e.preventDefault();jdrop.classList.remove('drag-over');if(e.dataTransfer.files[0])loadJSON(e.dataTransfer.files[0]); });
+
+function loadJSON(file){
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      vData=JSON.parse(e.target.result);
+      vShared=new Set(); (vData.overlaps||[]).forEach(o=>(o.shared_uids||[]).forEach(u=>vShared.add(u)));
+      jdrop.classList.add('loaded');
+      jdrop.querySelector('p').textContent=file.name;
+      jdrop.querySelector('.hint').textContent=vData.classes.length+' classes · '+vData.classes.reduce((s,c)=>s+(c.images||[]).length,0)+' images';
+      document.getElementById('viewer-content').style.display='block';
+      renderGallery();
+    }catch(err){alert('JSON error: '+err.message);}
+  };
+  r.readAsText(file);
+}
+
+function setVFilter(f){
+  vFilter=f;
+  ['all','shared','unique'].forEach(n=>document.getElementById('fb-'+n).classList.toggle('active',n===f));
+  applyVFilter();
+}
+function applyVFilter(){
+  document.querySelectorAll('.p-thumb').forEach(el=>{ const s=el.dataset.shared==='1'; el.classList.toggle('hidden',vFilter==='shared'?!s:vFilter==='unique'?s:false); });
+  const sh=document.querySelectorAll('.p-thumb:not(.hidden)').length;
+  const tt=document.querySelectorAll('.p-thumb').length;
+  document.getElementById('viewer-count').textContent=sh.toLocaleString()+' / '+tt.toLocaleString();
+}
+const VIZ_COLS=['#4a9eff','#2dd4a0','#a78bfa','#fb7185','#f5a623','#38bdf8','#4ade80','#e879f9','#fb923c','#67e8f9','#c084fc','#34d399'];
+function renderGallery(){
+  if(!vData)return;
+  const sz=parseInt(document.getElementById('thumb-size').value);
+  const g=document.getElementById('gallery'); g.innerHTML='';
+  vData.classes.forEach((cls,ci)=>{
+    const col=VIZ_COLS[ci%VIZ_COLS.length];
+    const jl=(cls.job||'?').toUpperCase();
+    const imgs=(cls.images||[]).filter(i=>i.b64);
+    const ns=imgs.filter(i=>vShared.has(i.uid)).length;
+    const sec=document.createElement('div'); sec.className='class-sec';
+    sec.innerHTML=`<div class="class-sec-hdr"><div class="cs-dot" style="background:${col}"></div><span class="cs-title">Job ${esc(jl)} · ${esc(cls.name)}</span><span class="cs-count">${(cls.n_total||0).toLocaleString()} total · ${imgs.length} sampled · ${ns} shared</span></div><div class="p-grid" id="pg${ci}"></div>`;
+    g.appendChild(sec);
+    const grid=document.getElementById('pg'+ci);
+    if(!imgs.length){grid.innerHTML='<div class="no-img">No images</div>';return;}
+    cls.images.forEach(im=>{
+      if(!im.b64)return;
+      const sh=vShared.has(im.uid);
+      const t=document.createElement('div'); t.className='p-thumb'+(sh?' shared':''); t.dataset.shared=sh?'1':'0';
+      t.style.cssText=`width:${sz}px;height:${sz}px;`;
+      t.innerHTML=`<img src="data:image/png;base64,${im.b64}" width="${sz}" height="${sz}" loading="lazy">`;
+      t.addEventListener('click',()=>{
+        document.getElementById('lb-img').src='data:image/png;base64,'+im.b64;
+        document.getElementById('lb-meta').textContent='UID: '+im.uid+'\nJob '+jl+' · '+cls.name;
+        document.getElementById('lb-shared').style.display=sh?'block':'none';
+        document.getElementById('lightbox').classList.add('open');
+      });
+      grid.appendChild(t);
+    });
+  });
+  applyVFilter();
+}
+
+// ══════════════════════════
+// TAB SWITCHING
+// ══════════════════════════
+const TAB_NAMES=['sankey','traj','pairs','global','notes','viewer'];
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',TAB_NAMES[i]===name));
+  document.querySelectorAll('.tab-panel').forEach((p,i)=>p.classList.toggle('active',TAB_NAMES[i]===name));
+  if(name==='sankey') setTimeout(drawSankey,50);
+}
+
+// ══════════════════════════
+// TOOLTIP
+// ══════════════════════════
+let _tt=null;
+function getTT(){
+  if(!_tt){
+    _tt=document.createElement('div');
+    Object.assign(_tt.style,{position:'fixed',background:'var(--bg2)',border:'1px solid var(--border2)',borderRadius:'8px',padding:'9px 13px',fontSize:'12px',color:'var(--text)',pointerEvents:'none',display:'none',zIndex:'500',lineHeight:'1.65',boxShadow:'var(--shadow)',maxWidth:'240px',fontFamily:"'Inter',sans-serif"});
+    document.body.appendChild(_tt);
+  }
+  return{show(h,e){_tt.innerHTML=h;_tt.style.display='block';this.move(e);},move(e){_tt.style.left=(e.clientX+14)+'px';_tt.style.top=(e.clientY-10)+'px';},hide(){_tt.style.display='none';}};
+}
+
+
+// ══════════════════════════
+// NOTES
+// ══════════════════════════
+let _noteTarget = null;
+
+function noteKey(ji, ci) {
+  const rj = jobs.filter(j => j.classes.length > 0);
+  const job = rj[ji];
+  return job ? job.id + ':' + ci : null;
+}
+
+function openNoteModal(ji, ci, job) {
+  _noteTarget = { ji, ci, job };
+  const cls   = job.classes[ci];
+  const key   = noteKey(ji, ci);
+  const existing = key ? classNotes[key] : null;
+
+  document.getElementById('note-modal-dot').style.background = job.color;
+  document.getElementById('note-modal-dot').style.boxShadow  = '0 0 6px ' + job.color;
+  document.getElementById('note-modal-title').textContent    = job.name + ' · ' + cls.name;
+  document.getElementById('note-text').value = existing ? existing.note : '';
+  document.getElementById('note-delete-btn').style.display   = existing ? 'block' : 'none';
+
+  const activeTag = existing ? existing.tag : '⭐ Important';
+  document.querySelectorAll('.note-tag-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tag === activeTag);
+  });
+
+  document.getElementById('note-modal').style.display = 'flex';
+  setTimeout(() => document.getElementById('note-text').focus(), 50);
+}
+
+function closeNoteModal() {
+  document.getElementById('note-modal').style.display = 'none';
+  _noteTarget = null;
+}
+
+function selectTag(btn) {
+  document.querySelectorAll('.note-tag-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function saveNote() {
+  if (!_noteTarget) return;
+  const { ji, ci, job } = _noteTarget;
+  const key  = noteKey(ji, ci);
+  if (!key) return;
+  const tag  = document.querySelector('.note-tag-btn.active')?.dataset.tag || '⭐ Important';
+  const note = document.getElementById('note-text').value.trim();
+  classNotes[key] = { tag, note, jobName: job.name, clsName: job.classes[ci].name, color: job.color };
+  closeNoteModal();
+  drawSankey();
+  renderNotesList();
+}
+
+function deleteNote() {
+  if (!_noteTarget) return;
+  const key = noteKey(_noteTarget.ji, _noteTarget.ci);
+  if (key) delete classNotes[key];
+  closeNoteModal();
+  drawSankey();
+  renderNotesList();
+}
+
+function renderNotesList() {
+  const list    = document.getElementById('notes-list');
+  const keys    = Object.keys(classNotes);
+  const countEl = document.getElementById('notes-count');
+  countEl.textContent = keys.length ? '(' + keys.length + ')' : '';
+  if (!keys.length) {
+    list.innerHTML = '<div class="empty-note" style="padding:40px">No notes yet — right-click any class block in the flow diagram to add a tag or note</div>';
+    return;
+  }
+  list.innerHTML = '';
+  keys.forEach(key => {
+    const n = classNotes[key];
+    const row = document.createElement('div');
+    row.className = 'notes-list-item';
+    const dot = document.createElement('div');
+    dot.style.cssText = 'margin-top:2px;flex-shrink:0;';
+    const dotInner = document.createElement('div');
+    dotInner.style.cssText = 'width:10px;height:10px;border-radius:50%;background:' + n.color + ';box-shadow:0 0 5px ' + n.color + '66;';
+    dot.appendChild(dotInner);
+    const body = document.createElement('div');
+    body.style.cssText = 'flex:1;min-width:0;';
+    const hdr = document.createElement('div');
+    hdr.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;';
+    const ttl = document.createElement('span');
+    ttl.style.cssText = 'font-size:13px;font-weight:700;color:var(--text)';
+    ttl.textContent = n.jobName + ' · ' + n.clsName;
+    const chip = document.createElement('span');
+    chip.className = 'note-chip';
+    chip.style.cssText = 'background:' + n.color + '18;color:' + n.color + ';border-color:' + n.color + '44';
+    chip.textContent = n.tag;
+    hdr.appendChild(ttl); hdr.appendChild(chip);
+    body.appendChild(hdr);
+    if (n.note) {
+      const p = document.createElement('p');
+      p.style.cssText = 'font-size:12px;color:var(--text2);line-height:1.6;margin:0;';
+      p.textContent = n.note;
+      body.appendChild(p);
+    }
+    const btn = document.createElement('button');
+    btn.style.cssText = 'flex-shrink:0;background:transparent;border:none;color:var(--text3);cursor:pointer;font-size:14px;padding:0 2px;margin-top:1px;';
+    btn.title = 'Remove'; btn.textContent = '✕';
+    btn.addEventListener('click', () => removeNoteByKey(key));
+    row.appendChild(dot); row.appendChild(body); row.appendChild(btn);
+    list.appendChild(row);
+  });
+}
+function removeNoteByKey(key) {
+  delete classNotes[key];
+  drawSankey();
+  renderNotesList();
+}
+
+function exportNotes() {
+  const keys = Object.keys(classNotes);
+  if (!keys.length) { alert('No notes to export.'); return; }
+  const lines = ['CryoSPARC Class Notes', '========================================', ''];
+  keys.forEach(key => {
+    const n = classNotes[key];
+    lines.push('Job: ' + n.jobName);
+    lines.push('Class: ' + n.clsName);
+    lines.push('Tag: ' + n.tag);
+    if (n.note) lines.push('Note: ' + n.note);
+    lines.push('');
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = 'cryosparc-notes.txt';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+
+// ══════════════════════════
+// SESSION SAVE / LOAD
+// ══════════════════════════
+function saveSession() {
+  const rj = jobs.filter(j => j.classes.length > 0);
+  if (!rj.length) { alert('No jobs loaded yet.'); return; }
+
+  // Serialise jobs: store metadata + all UIDs as sorted arrays
+  const sessionJobs = jobs.map(job => ({
+    id:      job.id,
+    name:    job.name,
+    color:   job.color,
+    classes: job.classes.map(cls => ({
+      name: cls.name,
+      n:    cls.n,
+      file: cls.file || '',
+      uids: [...cls.set].sort(),   // array of uid strings
+    })),
+  }));
+
+  // Serialise overlap cache (just the values — keys can be reconstructed)
+  const session = {
+    version:    2,
+    savedAt:    new Date().toISOString(),
+    jobCounter: jobCounter,
+    jobs:       sessionJobs,
+    ovCache:    ovCache,
+    classNotes: classNotes,
+    sankeyMode: sankeyMode,
+  };
+
+  const blob = new Blob([JSON.stringify(session)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = 'cryosparc-session-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function loadSession(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const session = JSON.parse(e.target.result);
+      if (!session.jobs) throw new Error('Not a valid session file.');
+
+      // Clear existing jobs from UI
+      jobs.forEach(j => {
+        const el = document.getElementById('jc-' + j.id);
+        if (el) el.remove();
+      });
+
+      // Restore state
+      jobs       = [];
+      ovCache    = session.ovCache    || {};
+      classNotes = session.classNotes || {};
+      sankeyMode = session.sankeyMode || 'adjacent';
+      jobCounter = session.jobCounter || session.jobs.length;
+      _selectedBlock = null;
+
+      session.jobs.forEach(sj => {
+        const job = {
+          id:      sj.id,
+          name:    sj.name,
+          color:   sj.color,
+          classes: sj.classes.map(sc => ({
+            name: sc.name,
+            n:    sc.n,
+            file: sc.file || '',
+            set:  new Set(sc.uids),
+          })),
+        };
+        jobs.push(job);
+        renderJobCard(job);
+        updatePills(job);
+      });
+
+      document.getElementById('job-count').textContent = '(' + jobs.length + ')';
+      setSankeyMode(sankeyMode);
+      renderNotesList();
+      refreshAll();
+      alert('Session loaded: ' + jobs.length + ' jobs restored.');
+    } catch(err) {
+      alert('Could not load session: ' + err.message);
+    }
+    input.value = ''; // reset so same file can be re-loaded
+  };
+  reader.readAsText(file);
+}
+
+// ── Save flow image ────────────────────────────────────────────
+function saveFlowImage() {
+  const canvas = document.getElementById('sankey-canvas');
+  if (!canvas || canvas.style.display === 'none') return;
+
+  const rj  = jobs.filter(j => j.classes.length > 0);
+  let name  = 'particle-flow';
+  if (_selectedBlock) {
+    const job = rj[_selectedBlock.ji];
+    const cls = job?.classes[_selectedBlock.ci];
+    if (job && cls) {
+      name = `flow-${job.name}-${cls.name}`.replace(/\s+/g, '_').replace(/[^a-z0-9_\-]/gi, '');
+    }
+  } else if (rj.length > 0) {
+    name = `flow-${rj.map(j => j.name).join('-')}`.replace(/\s+/g, '_').replace(/[^a-z0-9_\-]/gi, '').slice(0, 60);
+  }
+
+  canvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a   = document.createElement('a');
+    a.href     = url;
+    a.download = name + '.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, 'image/png');
+}
+
+// ══════════════════════════
+// UTILS
+// ══════════════════════════
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ document.getElementById('lightbox').classList.remove('open'); if(document.getElementById('note-modal').style.display!=='none') closeNoteModal(); } });
+window.addEventListener('resize',()=>{ if(document.querySelector('#tab-sankey.active'))drawSankey(); });
+// Init canvas mouse after DOM ready (handles case where script runs before DOMContentLoaded fires)
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded', initSankeyMouse);
+} else {
+  initSankeyMouse();
+}
+
+// ── Theme switcher ──
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  ['light','dark','warm'].forEach(n=>{
+    const b=document.getElementById('tbtn-'+n);
+    if(b) b.classList.toggle('active',n===t);
+  });
+  localStorage.setItem('cs-theme',t);
+  // Redraw sankey so SVG colors update
+  if(document.querySelector('#tab-sankey.active')) drawSankey();
+}
+// Restore saved theme
+(function(){ const t=localStorage.getItem('cs-theme')||'light'; setTheme(t); })();
+
+</script>
+</body>
+</html>
